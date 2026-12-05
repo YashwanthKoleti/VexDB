@@ -6,5 +6,6 @@ using ll = long long;
 class Index{
     public:
         virtual void insert(ll id,vector<float>&a) = 0;
-        virtual vector<pair<ll,vector<float>>> search(vector<float>&a) = 0;
+        virtual vector<pair<vector<float>, float>> search(vector<float>&a, int limit) = 0;
+        virtual int size() = 0;
 };

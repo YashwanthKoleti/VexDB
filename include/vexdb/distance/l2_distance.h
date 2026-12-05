@@ -2,7 +2,7 @@
 
 class l2_distance: public distance{
     public:
-     float compute(vector<float>&a, vector<float>&b)
+    float compute(vector<float>&a, vector<float>&b)
      {
         float dist = 0;
         for(int i = 0;i < a.size();i++)
