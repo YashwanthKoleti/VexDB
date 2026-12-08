@@ -1,3 +1,4 @@
+#pragma once
 #include "distance.h"
 
 class cosine_distance: public distance{
@@ -20,6 +21,8 @@ class cosine_distance: public distance{
                 dist += (a[i]*b[i]);
             }
 
-            return dist/(magnitude(a)*magnitude(b));
+            float denom = magnitude(a)*magnitude(b);
+            if(denom == 0.0f) return 1.0f;
+            return 1.0f - (dist/denom);
         }
 };
