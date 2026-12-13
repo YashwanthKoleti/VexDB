@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -11,6 +12,7 @@
 #include <unordered_map>
 #include <vector>
 #include "../types.h"
+#include "../storage/storage.h"
 // #include "../distance/distance.h"
 #include "../distance/cosine_distance.h"
 
@@ -87,6 +89,8 @@ class HNSW_index: public Index{
         float distance(vector<float>&a, vector<float>&b);
         float distance(int idx1, int idx2);
 
+        void save_node(ofstream &out, Node& node);
+        void load_node(ifstream &in, Node& node);
     public:
         HNSW_index(int M = 16, int efConstruction = 200, int efSearch = 50, unsigned int seed = 42)
             : M_(M),
@@ -107,4 +111,7 @@ class HNSW_index: public Index{
         void delete_data(ll id) override;
         void clear_data() override;
         int size() override;
+
+        void save(const string &filename);
+        void load(const string &filename);
 };

@@ -1,9 +1,12 @@
 #pragma once
 #include "index.h"
+#include <fstream>
+#include <ios>
 #include <queue>
 #include <vector>
 #include "../distance/cosine_distance.h"
 #include "../types.h"
+#include "../storage/storage.h"
 
 using ll = long long;
 
@@ -90,5 +93,31 @@ class flat_index: public Index{
                 table.erase(it+offset);
                 size_table--;
             }
+        }
+
+        void save(string &filename)
+        {
+            ofstream out(filename,ios::binary);
+            write_data(out, size_table);
+            for(auto &it: table)
+            {
+                write_data(out, it);
+            }
+
+            out.close();
+        }
+
+        void load(string &filename)
+        {
+            ifstream in(filename, ios::binary);
+            read_data(in,size_table);
+            table.resize(size_table);
+
+            for(auto &it: table)
+            {
+                read_data(in, it);
+            }
+
+            in.close();
         }
 };

@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <random>
 #include <unordered_set>
@@ -110,7 +111,33 @@ int main() {
     assert(avg_recall_10 >= 0.85);
     cout << "[PASS] Recall@5 and Recall@10 >= 85%.\n";
 
-    // 4. Test Index polymorphic interface: search(VectorEntry&), update, delete_data, clear_data
+    // 4. Test save & load persistence to disk
+    string bin_path = "/tmp/vexdb_hnsw_test.bin";
+    hnsw.save(bin_path);
+    assert(std::filesystem::exists(bin_path));
+    auto file_bytes = std::filesystem::file_size(bin_path);
+    assert(file_bytes > 0);
+    cout << "[PASS] Saved HNSW index to " << bin_path << " (" << file_bytes << " bytes).\n";
+
+    HNSW_index loaded_hnsw;
+    loaded_hnsw.load(bin_path);
+    assert(loaded_hnsw.size() == num_vectors);
+
+    for (int i = 0; i < 10; ++i) {
+        int target_idx = i * 10;
+        vector<int> res = loaded_hnsw.search(dataset[target_idx].data, 1);
+        assert(res.size() == 1);
+        assert(res[0] == dataset[target_idx].id);
+
+        VectorEntry q_entry = dataset[target_idx];
+        auto full_res = loaded_hnsw.search(q_entry, 1);
+        assert(full_res.size() == 1);
+        assert(full_res[0].first.id == dataset[target_idx].id);
+        assert(full_res[0].first.metadata == dataset[target_idx].metadata);
+    }
+    cout << "[PASS] Loaded HNSW index from disk and verified search + metadata round-trip.\n";
+
+    // 5. Test Index polymorphic interface: search(VectorEntry&), update, delete_data, clear_data
     Index *idx = &hnsw;
     VectorEntry query_entry = dataset[0];
     auto entry_results = idx->search(query_entry, 3);
