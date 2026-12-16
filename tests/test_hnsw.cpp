@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <random>
 #include <unordered_set>
@@ -114,9 +114,11 @@ int main() {
     // 4. Test save & load persistence to disk
     string bin_path = "/tmp/vexdb_hnsw_test.bin";
     hnsw.save(bin_path);
-    assert(std::filesystem::exists(bin_path));
-    auto file_bytes = std::filesystem::file_size(bin_path);
+    ifstream check_file(bin_path, ios::binary | ios::ate);
+    assert(check_file.is_open());
+    auto file_bytes = check_file.tellg();
     assert(file_bytes > 0);
+    check_file.close();
     cout << "[PASS] Saved HNSW index to " << bin_path << " (" << file_bytes << " bytes).\n";
 
     HNSW_index loaded_hnsw;
