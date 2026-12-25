@@ -189,18 +189,18 @@ void HNSW_index::update_graph(VectorEntry &q, int efConstruction) {
 
 float HNSW_index::distance(vector<float> &a, int id) {
   ll idx = id_to_index[id];
-  return dist.compute(a, table_data[idx].data);
+  return dist->compute(a, table_data[idx].data);
 }
 float HNSW_index::distance(int id, vector<float> &a) {
   ll idx = id_to_index[id];
-  return dist.compute(a, table_data[idx].data);
+  return dist->compute(a, table_data[idx].data);
 }
 float HNSW_index::distance(vector<float> &a, vector<float> &b) {
-  return dist.compute(a, b);
+  return dist->compute(a, b);
 }
 float HNSW_index::distance(int idx1, int idx2) {
-  return dist.compute(table_data[id_to_index[idx1]].data,
-                      table_data[id_to_index[idx2]].data);
+  return dist->compute(table_data[id_to_index[idx1]].data,
+                       table_data[id_to_index[idx2]].data);
 }
 
 vector<int> HNSW_index::search(vector<float> &query, int limit) {

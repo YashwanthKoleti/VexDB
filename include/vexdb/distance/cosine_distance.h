@@ -1,7 +1,7 @@
 #pragma once
 #include "distance.h"
 
-class cosine_distance: public distance{
+class cosine_distance: public Distance{
     public:
         float magnitude(vector<float> &a)
         {

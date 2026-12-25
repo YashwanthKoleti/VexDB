@@ -1,6 +1,7 @@
+#pragma once
 #include "distance.h"
 
-class l2_distance: public distance{
+class l2_distance: public Distance{
     public:
     float compute(vector<float>&a, vector<float>&b)
      {

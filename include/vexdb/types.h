@@ -13,5 +13,6 @@ class VectorEntry{
 
 enum DistanceMetric{
         cosine,
-        l2
+        l2,
+        dot_product
 };

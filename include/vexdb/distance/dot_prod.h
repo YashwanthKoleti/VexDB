@@ -2,7 +2,7 @@
 #include "distance.h"
 #include <arm_neon.h>
 
-class dot_prod: public distance{
+class dot_prod: public Distance{
     public:
         float compute(vector<float> &a, vector<float> &b)
         {

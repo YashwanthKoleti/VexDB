@@ -6,6 +6,7 @@
 #include <fstream>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <queue>
 #include <random>
 #include <set>
@@ -14,7 +15,10 @@
 #include "../types.h"
 #include "../storage/storage.h"
 // #include "../distance/distance.h"
+#include "../distance/distance.h"
 #include "../distance/cosine_distance.h"
+#include "../distance/l2_distance.h"
+#include "../distance/dot_prod.h"
 
 using ll = long long;
 
@@ -25,7 +29,14 @@ struct Node{
 
 class HNSW_index: public Index{
     private:
-        cosine_distance dist;
+
+    //    Distance dist; cant use it as it is a abstract class making it interface not a concrete type
+    // In C++, you cannot declare a variable or class field of an abstract type by value (Distance dist;) because:
+
+    // Distance::compute has no implementation.
+    // The compiler needs to know the exact size and concrete type of a by-value field inside HNSW_index (and different subclasses could have different sizes).
+
+        unique_ptr<Distance> dist;
 
         int M_;
         int max_level;
@@ -92,14 +103,34 @@ class HNSW_index: public Index{
         void save_node(ofstream &out, Node& node);
         void load_node(ifstream &in, Node& node);
     public:
-        HNSW_index(int M = 16, int efConstruction = 200, int efSearch = 50, unsigned int seed = 42)
+        HNSW_index(DistanceMetric metric, int M = 16, int efConstruction = 200, int efSearch = 50, unsigned int seed = 42)
             : M_(M),
               max_level(-1),
               entry_point_(-1),
               mL(1.0f / std::log(static_cast<float>(std::max(M, 2)))),
               efConstruction_(efConstruction),
               efSearch_(efSearch),
-              rng_(seed) {}
+              rng_(seed)
+              {
+                //make sure both class names and enrum names are different otherwise, it might lead to ambiguity error
+                switch (metric) {
+                    case DistanceMetric::cosine:
+                        dist = std::unique_ptr<Distance>(new cosine_distance());
+                        break;
+                    case DistanceMetric::l2:
+                        dist = std::unique_ptr<Distance>(new l2_distance());
+                        break;
+                    case DistanceMetric::dot_product:
+                        dist = std::unique_ptr<Distance>(new dot_prod());
+                        break;
+                    default:
+                        dist = std::unique_ptr<Distance>(new cosine_distance());
+                        break;
+                }
+              }
+
+        HNSW_index(int M = 16, int efConstruction = 200, int efSearch = 50, unsigned int seed = 42)
+            : HNSW_index(DistanceMetric::cosine, M, efConstruction, efSearch, seed) {}
 
         vector<int> search(vector<float>&query, int limit);
         void insert(VectorEntry&a);
