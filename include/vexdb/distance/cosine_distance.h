@@ -25,4 +25,23 @@ class cosine_distance: public Distance{
             if(denom == 0.0f) return 1.0f;
             return 1.0f - (dist/denom);
         }
+
+    float compute_fast(vector<float>&a, vector<float>&b)
+     {
+        float dist = 0;
+        float mag_a = 0;
+        float mag_b = 0;
+        
+        #pragma omp parallel for reduction(+:dist, mag_a, mag_b)
+        for(int i = 0;i < a.size();i++)
+        {
+            dist += a[i]*b[i];
+            mag_a += a[i]*a[i];
+            mag_b += b[i]*b[i];
+        }
+
+        float denom = sqrt(mag_a)*sqrt(mag_b);
+        if(denom == 0.0f) return 1.0f;
+        return 1.0f - (dist/denom);
+     }
 };

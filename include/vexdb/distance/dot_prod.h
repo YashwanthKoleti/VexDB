@@ -1,6 +1,8 @@
 #pragma once
 #include "distance.h"
-#include <arm_neon.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 class dot_prod: public Distance{
     public:
@@ -17,13 +19,14 @@ class dot_prod: public Distance{
 
         float compute_fast(vector<float> &a, vector<float> &b)
         {
-            float ans = 0;
-            float32x4_t sum0 = vdupq_n_f32(0.0f);
-            float32x4_t sum1 = vdupq_n_f32(0.0f);
-            for(int i = 0;i + 4 < a.size();i+=4){
-                sum0 = vfmaq_f32(sum0, vld1q_f32(&a[i]), vld1q_f32(&b[i]));
-                
+            float dist = 0;
+            
+            #pragma omp parallel for reduction(+:dist)
+            for(int i = 0;i < a.size();i++)
+            {
+                dist += a[i]*b[i];
             }
 
+            return 1.0f - dist;
         }
 };
