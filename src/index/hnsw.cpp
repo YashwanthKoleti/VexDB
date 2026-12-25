@@ -200,7 +200,7 @@ float HNSW_index::distance(vector<float> &a, vector<float> &b) {
 }
 float HNSW_index::distance(int idx1, int idx2) {
   return dist->compute(table_data[id_to_index[idx1]].data,
-                       table_data[id_to_index[idx2]].data);
+                            table_data[id_to_index[idx2]].data);
 }
 
 vector<int> HNSW_index::search(vector<float> &query, int limit) {
@@ -216,7 +216,7 @@ vector<int> HNSW_index::search(vector<float> &query, int limit) {
     ep = max_min_dist(query, W)[0].second;
   }
 
-  W = search_level(query, {ep}, 0, limit);
+  W = search_level(query, {ep}, 0, max(limit, efSearch_));
 
   vector<int> ans;
   priority_queue<pair<float, int>> pq;

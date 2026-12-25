@@ -1,1 +1,0 @@
-these are smid instruction sets, not parallel programming implmenetion using threads

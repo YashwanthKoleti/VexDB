@@ -13,7 +13,7 @@ class cosine_distance: public Distance{
 
             return sqrt(sum);
         }
-        float compute(vector<float> &a, vector<float> &b)
+        float compute_single_thread(vector<float> &a, vector<float> &b) override
         {
             float dist = 0;
             for(int i = 0;i < a.size();i++)
@@ -26,22 +26,25 @@ class cosine_distance: public Distance{
             return 1.0f - (dist/denom);
         }
 
-    float compute_fast(vector<float>&a, vector<float>&b)
+    float compute(vector<float>&a, vector<float>&b) override
      {
-        float dist = 0;
-        float mag_a = 0;
-        float mag_b = 0;
-        
-        #pragma omp parallel for reduction(+:dist, mag_a, mag_b)
-        for(int i = 0;i < a.size();i++)
-        {
-            dist += a[i]*b[i];
-            mag_a += a[i]*a[i];
-            mag_b += b[i]*b[i];
-        }
+#ifdef __APPLE__
+        vDSP_Length n = static_cast<vDSP_Length>(a.size());
+        if(n == 0) return 1.0f;
 
-        float denom = sqrt(mag_a)*sqrt(mag_b);
+        float dot = 0.0f;
+        float mag_a = 0.0f;
+        float mag_b = 0.0f;
+
+        vDSP_dotpr(a.data(), 1, b.data(), 1, &dot, n);
+        vDSP_svesq(a.data(), 1, &mag_a, n);
+        vDSP_svesq(b.data(), 1, &mag_b, n);
+
+        float denom = sqrtf(mag_a) * sqrtf(mag_b);
         if(denom == 0.0f) return 1.0f;
-        return 1.0f - (dist/denom);
+        return 1.0f - (dot / denom);
+#else
+        return compute_single_thread(a, b);
+#endif
      }
 };
