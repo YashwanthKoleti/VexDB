@@ -1,73 +1,82 @@
 # VexDB
 
-A lightweight C++ vector database prototype implementing exact (`flat_index`) and approximate (`HNSW_index`) nearest-neighbor search, binary disk persistence, and Apple Accelerate–accelerated distance metrics.
+A lightweight C++17 vector database with exact and approximate nearest-neighbor search, multi-collection management, and binary disk persistence.
 
-## What's Implemented So Far
+## Features
 
-### Core Types (`include/vexdb/types.h`)
-- `VectorEntry`: Stores a `long long id`, `std::vector<float> data`, and `std::vector<std::pair<std::string, std::string>> metadata`.
-- `DistanceMetric`: Enum with `cosine`, `l2`, and `dot_prod`.
+- **Collections**: Organize vectors and key-value metadata into named collections with insert, search, update, remove, save, and load operations.
+- **Indexes**:
+  - **HNSW**: Fast approximate nearest-neighbor search with configurable `M`, `efConstruction`, `efSearch`, and distance metric.
+  - **Flat**: Exact brute-force nearest-neighbor search.
+- **Distance Metrics**: Cosine, squared L2, and dot product, accelerated with Apple Accelerate (`vDSP`) on macOS and scalar fallback elsewhere (Thinking to add other cpu smid accleration also).
+- **Persistence**: Binary serialization to disk per collection.
 
-### Indexes (`include/vexdb/index/`, `src/index/`)
-- **`Index`** (`index.h`): Abstract base interface (`insert`, `search`, `update`, `delete_data`, `clear_data`, `size`).
-- **`flat_index`** (`flat_index.h`): Exact brute-force linear scan using cosine distance, with binary `save` and `load`.
-- **`HNSW_index`** (`hnsw_index.h`, `hnsw.cpp`, `hnsw_disk.cpp`): Multi-layer HNSW approximate nearest-neighbor index supporting:
-  - Configurable distance metric (`DistanceMetric::cosine` or `DistanceMetric::l2`).
-  - Heuristic and simple neighbor selection, two-phase insertion, `search`, `update`, `delete_data`, and `clear_data`.
-  - Binary disk persistence via `save` and `load`.
+## Quick Start
 
-### Distance Metrics (`include/vexdb/distance/`)
-- **`Distance`** (`distance.h`): Base interface with hardware-accelerated `compute` on Apple platforms (via Accelerate `vDSP`) and a portable scalar `compute_single_thread` fallback.
-- **`cosine_distance`** (`cosine_distance.h`): `1.0f - cosine_similarity(a, b)`.
-- **`l2_distance`** (`l2_distance.h`): Squared Euclidean distance.
-- **`dot_prod`** (`dot_prod.h`): `1.0f - dot(a, b)`.
+```cpp
+#include <iostream>
+#include "vexdb/vexdb.h"
+#include "vexdb/index/hnsw_index.h"
 
-### Storage (`include/vexdb/storage/storage.h`)
-- Binary stream helpers (`write_data` / `read_data`) for trivially copyable primitives, `std::string`, and `VectorEntry` (ID, float vector, and metadata pairs).
+int main() {
+    HNSW_index index(DistanceMetric::cosine);
+    vexdb::VexDb db("./vexdb_data");
+    auto &docs = db.create_collection("docs", &index);
 
-### Filtering (`include/vexdb/filter/filter.h`)
-- **`Filter`**: Abstract base interface with `constraints` and `filter(vector<VectorEntry>&)` (work in progress).
+    VectorEntry doc1{{}, {0.8f, 0.2f, 0.1f}, {{"source", "notes.txt"}}};
+    VectorEntry doc2{{}, {0.1f, 0.9f, 0.2f}, {{"source", "readme.md"}}};
+    docs.insert(1, doc1);
+    docs.insert(2, doc2);
 
-## Project Layout
+    VectorEntry query{{}, {0.75f, 0.25f, 0.1f}, {}};
+    for (const auto &[entry, dist] : docs.search(query, 2)) {
+        std::cout << "id=" << entry.id << " distance=" << dist << "\n";
+    }
+
+    db.save();
+    return 0;
+}
+```
+
+Compile and run on macOS:
+
+```sh
+clang++ -std=c++17 -O2 -Iinclude main.cpp src/index/hnsw.cpp src/index/hnsw_disk.cpp -framework Accelerate -o main && ./main
+```
+
+## Project Structure
 
 ```text
-VexDB/
-├── include/vexdb/
-│   ├── types.h
-│   ├── distance/
-│   │   ├── distance.h
-│   │   ├── cosine_distance.h
-│   │   ├── l2_distance.h
-│   │   └── dot_prod.h
-│   ├── filter/
-│   │   └── filter.h
-│   ├── index/
-│   │   ├── index.h
-│   │   ├── flat_index.h
-│   │   └── hnsw_index.h
-│   └── storage/
-│       └── storage.h
-├── src/index/
-│   ├── hnsw.cpp
-│   └── hnsw_disk.cpp
-└── tests/
-    ├── test_distance.cpp
-    ├── test_flat.cpp
-    └── test_hnsw.cpp
+include/vexdb/
+├── vexdb.h            # Database manager
+├── collection.h       # Collection API
+├── types.h            # VectorEntry and DistanceMetric
+├── distance/          # Cosine, L2, and dot-product metrics
+├── filter/            # Filter interface
+├── index/             # Index, flat_index, and HNSW_index
+└── storage/           # Binary serialization helpers
+
+src/index/             # HNSW implementation and disk persistence
+tests/                 # Integration and index tests
 ```
 
 ## Running Tests
 
-On macOS, link against `-framework Accelerate`:
+On macOS (link `-framework Accelerate`):
 
-### HNSW Index Test (500 vectors, 256-D)
 ```sh
-clang++ -std=c++17 -O2 -framework Accelerate tests/test_hnsw.cpp src/index/hnsw.cpp src/index/hnsw_disk.cpp -o /tmp/test_hnsw && /tmp/test_hnsw
+# Database & Collection test
+clang++ -std=c++17 -O2 -Iinclude tests/test_vexdb.cpp src/index/hnsw.cpp src/index/hnsw_disk.cpp -framework Accelerate -o /tmp/test_vexdb && /tmp/test_vexdb
+
+# HNSW index test
+clang++ -std=c++17 -O2 -Iinclude tests/test_hnsw.cpp src/index/hnsw.cpp src/index/hnsw_disk.cpp -framework Accelerate -o /tmp/test_hnsw && /tmp/test_hnsw
+
+# Flat index test
+clang++ -std=c++17 -O2 -Iinclude tests/test_flat.cpp -framework Accelerate -o /tmp/test_flat && /tmp/test_flat
 ```
 
-### Flat Index Test (100 vectors, 16-D)
-```sh
-clang++ -std=c++17 -O2 -framework Accelerate tests/test_flat.cpp -o /tmp/test_flat && /tmp/test_flat
-```
+On Linux, omit `-framework Accelerate`:
 
-As needed in future other cpu architecture smit instrution sets can be written.
+```sh
+g++ -std=c++17 -O2 -Iinclude tests/test_vexdb.cpp src/index/hnsw.cpp src/index/hnsw_disk.cpp -o /tmp/test_vexdb && /tmp/test_vexdb
+```
