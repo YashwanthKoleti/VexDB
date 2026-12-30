@@ -143,6 +143,6 @@ class HNSW_index: public Index{
         void clear_data() override;
         int size() override;
 
-        void save(const string &filename);
-        void load(const string &filename);
+        void save(string &filename) override;
+        void load(string &filename) override;
 };

@@ -55,7 +55,7 @@ int M_;
         vector<vector<ll>> graph;
         */
 
-void HNSW_index::save(const string &filename){
+void HNSW_index::save(string &filename){
   ofstream out(filename,ios::binary);
   write_data(out, M_);
   write_data(out, max_level);
@@ -114,7 +114,7 @@ void HNSW_index::save(const string &filename){
   
 }
 
-void HNSW_index::load(const string &filename)
+void HNSW_index::load(string &filename)
 {
     ifstream in(filename,ios::binary);
     read_data(in, M_);

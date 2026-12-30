@@ -1,5 +1,6 @@
 #pragma once
 #include "index.h"
+#include <algorithm>
 #include <fstream>
 #include <ios>
 #include <queue>
@@ -14,6 +15,12 @@ using ll = long long;
 /* check about adding filter
 i think it is better to to pass filter int index and output answer, rather than calling index to filter
 maybe we can do function overloading with filter as parameter */ 
+
+struct thread_data{
+    int id;
+    priority_queue<pair<float, ll>> pq;
+};
+
 class flat_index: public Index{
     private:
         vector<VectorEntry> table;
@@ -51,7 +58,70 @@ class flat_index: public Index{
             return result;
         }
 
-        
+        vector<pair<VectorEntry, float>> search_threads(VectorEntry&a, int limit)
+        {
+            if (limit <= 0 || size_table == 0)
+            {
+                return {};
+            }
+
+            #ifdef _OPENMP
+            int num_threads = omp_get_max_threads();
+            #else
+            int num_threads = 1;
+            #endif
+
+            vector<priority_queue<pair<float, ll>>> local_pqs(num_threads);
+
+            #pragma omp parallel
+            {
+                #ifdef _OPENMP
+                int tid = omp_get_thread_num();
+                #else
+                int tid = 0;
+                #endif
+
+                cosine_distance dist;
+                auto &local_pq = local_pqs[tid];
+
+                #pragma omp for schedule(static) nowait
+                for (ll i = 0; i < size_table; i++)
+                {
+                    float cosine = dist.compute(table[i].data, a.data);
+                    local_pq.push({cosine, i});
+
+                    if (static_cast<int>(local_pq.size()) > limit)
+                    {
+                        local_pq.pop();
+                    }
+                }
+            }
+
+            priority_queue<pair<float, ll>> pq;
+            for (int t = 0; t < num_threads; t++)
+            {
+                while (!local_pqs[t].empty())
+                {
+                    pq.push(local_pqs[t].top());
+                    local_pqs[t].pop();
+                    if (static_cast<int>(pq.size()) > limit)
+                    {
+                        pq.pop();
+                    }
+                }
+            }
+
+            vector<pair<VectorEntry, float>> result;
+            result.reserve(pq.size());
+            while (!pq.empty())
+            {
+                result.push_back({table[pq.top().second], pq.top().first});
+                pq.pop();
+            }
+            reverse(result.begin(), result.end());
+
+            return result;
+        }
 
         int size()
         {
