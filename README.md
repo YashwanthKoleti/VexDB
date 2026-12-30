@@ -47,17 +47,34 @@ clang++ -std=c++17 -O2 -Iinclude main.cpp src/index/hnsw.cpp src/index/hnsw_disk
 ## Project Structure
 
 ```text
-include/vexdb/
-├── vexdb.h            # Database manager
-├── collection.h       # Collection API
-├── types.h            # VectorEntry and DistanceMetric
-├── distance/          # Cosine, L2, and dot-product metrics
-├── filter/            # Filter interface
-├── index/             # Index, flat_index, and HNSW_index
-└── storage/           # Binary serialization helpers
-
-src/index/             # HNSW implementation and disk persistence
-tests/                 # Integration and index tests
+VexDB/
+├── include/
+│   └── vexdb/
+│       ├── vexdb.h
+│       ├── collection.h
+│       ├── types.h
+│       ├── distance/
+│       │   ├── distance.h
+│       │   ├── cosine_distance.h
+│       │   ├── l2_distance.h
+│       │   └── dot_prod.h
+│       ├── filter/
+│       │   └── filter.h
+│       ├── index/
+│       │   ├── index.h
+│       │   ├── flat_index.h
+│       │   └── hnsw_index.h
+│       └── storage/
+│           └── storage.h
+├── src/
+│   └── index/
+│       ├── hnsw.cpp
+│       └── hnsw_disk.cpp
+└── tests/
+    ├── test_vexdb.cpp
+    ├── test_hnsw.cpp
+    ├── test_flat.cpp
+    └── test_distance.cpp
 ```
 
 ## Running Tests
